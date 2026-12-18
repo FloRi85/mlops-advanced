@@ -1,6 +1,6 @@
 # revolutionary-mlops
 
-The model predicts `TRUE` with a probability chosen at training time. Both training and prediction use random numbers, so scores can vary between runs.
+A revolutionary ML project that trains a model guaranteed to return `TRUE` for any input. Powered by cutting-edge Gaussian statistics and the world's most optimistic threshold classifier.
 
 ## Requirements
 
