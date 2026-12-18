@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "run_id": "50313762686",
+    "timestamp": "2026-12-18 14:18:33",
+    "model_id": "MODEL_1.0",
+    "metrics": {
+      "total": 100,
+      "tp": 100,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  }
+]
