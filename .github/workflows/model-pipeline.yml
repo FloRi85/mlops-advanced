@@ -10,8 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency: model-pipeline-${{ github.ref }}
-
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -36,27 +34,23 @@ jobs:
       - name: Run tests
         run: uv run pytest -v
 
-      - name: Get the latest history for queued runs and retries
-        if: github.ref == 'refs/heads/main'
-        run: |
-          git fetch origin main
-          git restore --source=FETCH_HEAD history/runs.json
-
-      - name: Train, validate and create the report
+      - name: Train and validate the model
         run: uv run python -m scripts.train_validate
 
       - uses: actions/upload-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
-          name: report
+          name: validation
           path: |
-            site/
-            history/runs.json
+            result.json
+            template.html
+            scripts/build_report.py
           if-no-files-found: error
 
   deploy:
     needs: validate
     if: github.ref == 'refs/heads/main'
+    concurrency: github-pages
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -69,18 +63,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
-          path: repo
 
       - uses: actions/download-artifact@v6
         with:
-          name: report
+          name: validation
 
-      - name: Prevent an old deployment from replacing newer history
-        run: |
-          if ! cmp -s history/runs.json repo/history/runs.json && ! cmp -s site/runs.json repo/history/runs.json; then
-            echo "History has changed. Run the full workflow again."
-            exit 1
-          fi
+      - name: Create the report
+        run: python3 scripts/build_report.py
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
@@ -91,14 +80,11 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Save the published history
-        working-directory: repo
+      - name: Save run history
         run: |
-          cp ../site/runs.json history/runs.json
+          cp site/runs.json history/runs.json
+          if git diff --quiet history/runs.json; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add history/runs.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update model history [skip ci]"
-            git push
-          fi
+          git commit -m "Update model history [skip ci]" history/runs.json
+          git push

@@ -1,49 +1,30 @@
 import json
-from pathlib import Path
-
-import pytest
 
 from revolutionary_mlops.metrics import compute_metrics
-from scripts import train_validate
+from scripts.build_report import build_report
+from scripts.train_validate import passes_validation
 
 
 def test_minimum_score():
-    actual = [True] * 5 + [False] * 5
-    predicted = [True] * 4 + [False, True] + [False] * 4
-    scores = compute_metrics(actual, predicted)
-    assert scores["accuracy"] == scores["precision"] == scores["recall"] == 0.8
-    assert train_validate.passes_validation(scores)
-
-    for metric in ("accuracy", "precision", "recall"):
-        lower = scores.copy()
-        lower[metric] = 0.79
-        assert not train_validate.passes_validation(lower)
+    assert passes_validation(0.80, 0.80, 0.80)
+    assert not passes_validation(0.79, 1.0, 1.0)
+    assert not passes_validation(1.0, 0.79, 1.0)
+    assert not passes_validation(1.0, 1.0, 0.79)
 
 
-def test_report_and_rejection(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    template = Path("template.html").read_text(encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    Path("template.html").write_text(template, encoding="utf-8")
-    Path("history").mkdir()
-    history = Path("history/runs.json")
-    history.write_text("[]", encoding="utf-8")
-    page = Path("site/index.html")
-    runs = Path("site/runs.json")
-
-    Path("data").mkdir()
-    Path("data/validate.csv").write_text("TRUE,0.5\n", encoding="utf-8")
-    monkeypatch.setattr(train_validate, "run_training_pipeline", lambda: "MODEL_1.0")
-    for run_id in ("1", "2", "2"):
-        monkeypatch.setenv("GITHUB_RUN_ID", run_id)
-        assert train_validate.main() == 0
-        history.write_bytes(runs.read_bytes())
-
-    html = page.read_text(encoding="utf-8")
-    assert html.count("MODEL_1.0") == 2
+def test_report_history(tmp_path):
+    first = {
+        "run_id": "1",
+        "timestamp": "2026-01-01 10:00:00",
+        "model_id": "MODEL_0.9",
+        "metrics": compute_metrics([True], [True]),
+    }
+    second = dict(first, run_id="2", model_id="MODEL_1.0")
+    build_report(second, [first], tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "MODEL_0.9" in html
+    assert "MODEL_1.0" in html
     assert "Accuracy: 100.0%" in html
-    assert len(json.loads(runs.read_bytes())) == 2
 
-    monkeypatch.setattr(train_validate, "run_training_pipeline", lambda: "MODEL_0.0")
-    assert train_validate.main() == 1
-    assert page.read_text(encoding="utf-8") == html
-    assert runs.read_bytes() == history.read_bytes()
+    build_report(second, [first, second], tmp_path)
+    assert json.loads((tmp_path / "runs.json").read_bytes()) == [first, second]

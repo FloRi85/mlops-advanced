@@ -40,12 +40,12 @@ uv run ruff check .
 uv run ruff format --check .
 uv run ty check
 uv run pytest -v
-uv run python -m scripts.train_validate
+uv run python -m scripts.train_validate && uv run python -m scripts.build_report
 ```
 
-The script trains a model and checks accuracy, precision and recall on `data/validate.csv`. If any score falls below 80%, it exits with code 1. Otherwise it fills in `template.html` and writes `site/index.html`.
+The training script checks accuracy, precision and recall on `data/validate.csv`. If any score falls below 80%, it exits with code 1. Otherwise it saves the result in `result.json`. The report script fills in `template.html` and writes `site/index.html`.
 
-Successful runs on `main` publish the page and save [the history](history/runs.json) to the repository. Local runs only write to `site/`.
+On `main`, the deployment job reads [the latest history](history/runs.json), publishes the page and saves the updated history to the repository. Local runs write the preview and a copy of the updated history to `site/`.
 
 In **Settings → Pages**, select **GitHub Actions** as the source. The workflow needs permission to push the history to `main`. To train again, select **Actions → Model pipeline → Run workflow**.
 
