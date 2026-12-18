@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Model validation</title>
+</head>
+<body>
+  <h1>Latest accepted model</h1>
+  <p>Model ID: <code>{model_id}</code></p>
+  <p>Validated on {timestamp} UTC using {total} rows.</p>
+  <ul>
+    <li>Accuracy: {accuracy:.1%}</li>
+    <li>Precision: {precision:.1%}</li>
+    <li>Recall: {recall:.1%}</li>
+  </ul>
+
+  <h2>Previous accepted models</h2>
+  <table>
+    <tr>
+      <th>Date (UTC)</th><th>Model ID</th><th>Accuracy</th><th>Precision</th><th>Recall</th>
+    </tr>
+    {rows}
+  </table>
+</body>
+</html>

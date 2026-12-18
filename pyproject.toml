@@ -1,0 +1,24 @@
+[project]
+name = "revolutionary-mlops"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff.lint.per-file-ignores]
+# The starter test closes NamedTemporaryFile explicitly.
+"tests/test_pipelines.py" = ["SIM115"]
+
+[tool.pytest.ini_options]
+# Lets tests import the CI scripts as `scripts.<name>`.
+pythonpath = ["."]
